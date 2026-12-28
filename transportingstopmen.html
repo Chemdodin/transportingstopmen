@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transport 交通</title>
+<meta name="theme-color" content="#0F766E">
+<style>
+:root{--cream:#FFF8EC;--orange:#FF7A1A;--orange-dark:#E85D00;--teal:#0F766E;--green:#2E9E5B;--yellow:#FFC531;--sky:#3AA7FF;--ink:#2B2118;--muted:#7A6A58;--card:#fff;--line:#FFE0B3}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--cream);color:var(--ink)}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+h1{margin:4px 0 6px;font-size:26px}
+footer{position:fixed;right:20px;bottom:48px;font-size:12px;color:var(--muted)}
+footer a{color:inherit;text-decoration:none;cursor:default}
+.tr-seg{display:flex;gap:8px;margin:10px 0 14px}
+.tr-seg button{flex:1 1 0;min-width:0;height:72px;padding:6px 2px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;border:2px solid var(--teal);background:#fff;color:var(--teal);font-size:15px;font-weight:800;cursor:pointer}
+.tr-seg button.active{background:var(--teal);color:#fff}
+.tr-seg-ic{font-size:24px;line-height:1}
+.tr-tl{padding:0;overflow:hidden}
+.tr-tl-head{background:var(--teal);color:#fff;font-weight:800;font-size:18px;padding:12px 14px}
+.tr-tl-bar{background:#475569;color:#fff;display:flex;justify-content:space-between;padding:9px 14px;font-weight:700}
+.tr-map{width:100%;height:180px;border:0;display:block}
+.tr-tl-row{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;border-top:1px solid #f3e5cf;font-weight:700}
+.tr-tl-dot{width:16px;height:16px;border-radius:50%;flex:none}
+.tr-tl-eta{display:none;padding:4px 14px 12px 42px}
+.tr-tl-eta.show{display:block}
+.tr-tl-body{display:none}
+.tr-tl-body.show{display:block}
+.tr-tl-head{cursor:pointer}
+.tr-sortbar{display:flex;background:#64748b;border-radius:14px 14px 0 0;overflow:hidden}
+.tr-sorttab{flex:1;background:none;border:0;color:#cbd5e1;font-size:16px;font-weight:800;padding:14px 0;cursor:pointer;border-bottom:4px solid transparent}
+.tr-sorttab.active{color:#fff;border-bottom-color:#fff}
+.tr-listrow{background:#fff;border:1px solid var(--line)}
+.tr-listmeta{display:flex;gap:22px;background:#f1f5f9;padding:8px 14px;font-weight:700;color:#334155}
+.tr-listmain{display:flex;justify-content:space-between;align-items:center;padding:14px;font-size:26px;font-weight:700;color:#334155;cursor:pointer}
+.tr-chev{color:#94a3b8}
+.tr-fare{display:inline-block;background:#fff1d6;color:#c2410c;font-weight:800;border-radius:10px;padding:3px 10px;font-size:14px}
+.tr-card{border-radius:18px}
+.tr-search button{border-radius:18px}
+.tr-seg button{border-radius:18px}
+.tr-search{display:flex;gap:8px;margin:0 0 12px}
+.tr-search input{flex:1;min-width:0;padding:14px 16px;border:2px solid var(--line);border-radius:14px;font-size:17px;background:#fff}
+.tr-search button{padding:14px 20px;border-radius:14px;border:0;background:var(--orange);color:#fff;font-size:16px;font-weight:800;cursor:pointer}
+.tr-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px;cursor:pointer}
+.tr-card h4{margin:0 0 4px;font-size:16px}
+.tr-card .en{color:var(--muted);font-size:13px}
+.tr-eta{display:flex;gap:14px;align-items:baseline;margin-top:8px;flex-wrap:wrap}
+.tr-min{font-size:30px;font-weight:900;color:var(--teal)}
+.tr-min.soon{color:#D92D20}
+.tr-min small{font-size:14px;font-weight:700}
+.tr-next{color:var(--muted);font-size:14px;font-weight:700}
+.tr-star{float:right;border:0;background:none;font-size:24px;cursor:pointer;color:#C9BBA6;padding:0 2px}
+.tr-star.on{color:var(--yellow)}
+.tr-refresh{float:right;border:2px solid var(--teal);background:#fff;color:var(--teal);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;cursor:pointer;margin-left:8px}
+.tr-lines{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.tr-lines button{padding:10px 14px;border-radius:999px;border:2px solid #ddd;background:#fff;font-weight:800;font-size:14px;cursor:pointer}
+.tr-lines button.active{color:#fff}
+.tr-stops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tr-stop{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;font-weight:700}
+.tr-stop .en{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-top:2px}
+.tr-updated{color:var(--muted);font-size:12px;margin:4px 0 10px}
+.tr-dir{font-weight:800;margin:14px 0 8px}
+@media(max-width:700px){.tr-stops{grid-template-columns:1fr}.tr-min{font-size:34px}}
+.tr-acc{padding:0;overflow:hidden;cursor:default}
+.tr-acc.open{border:2px solid var(--teal)}
+.tr-acc-head{padding:14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tr-acc-head h4{margin:0 0 4px;font-size:16px}
+.tr-chev{font-size:22px;color:var(--teal);transition:transform .25s;flex-shrink:0}
+.tr-acc.open .tr-chev{transform:rotate(90deg)}
+.tr-sub{display:none;border-top:1px dashed var(--line);background:#FFFCF4}
+.tr-acc.open .tr-sub{display:block}
+.tr-substop{padding:11px 14px 11px 22px;border-bottom:1px solid #FFF1D6;cursor:pointer;font-weight:700}
+.tr-substop .en{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-top:2px}
+.tr-substop.sel{background:#E6F4F1}
+.tr-subeta{display:none;padding:10px 14px 14px 22px;background:#E6F4F1;border-bottom:1px solid #FFF1D6}
+.tr-subeta.show{display:block}
+.tr-ddrow{display:flex;gap:8px;margin:0 0 12px}
+.tr-dd{flex:1;min-width:0}
+.tr-dd label{display:block;font-size:13px;font-weight:800;color:var(--muted);margin:0 0 4px}
+.tr-dd select{width:100%;padding:14px 10px;border:2px solid var(--teal);border-radius:14px;font-size:16px;font-weight:700;background:#fff;color:var(--ink)}
+.tr-linepill{display:inline-block;color:#fff;font-weight:800;font-size:14px;padding:6px 16px;border-radius:999px}
+.tr-busrow{display:flex;align-items:baseline;gap:10px;padding:8px 2px;border-bottom:1px solid #fff1d6}
+.tr-busrow .m{font-size:20px;font-weight:900;color:var(--teal);min-width:96px}
+.tr-busrow.first .m{font-size:24px}
+.tr-busrow .m.soon{color:#d92d20}
+.tr-busrow .c{color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1 id="trTitle">Transport 交通</h1>
+
+
+<div class="tr-seg"><button id="trSegBus" class="active" onclick="trMode('bus')"><span class="tr-seg-ic">🚌</span>巴士</button><button id="trSegMtr" onclick="trMode('mtr')"><span class="tr-seg-ic">🚇</span>港鐵</button><button id="trSegGmb" onclick="trMode('gmb')"><span class="tr-seg-ic">🚐</span>小巴</button><button id="trSegDirect" onclick="trMode('direct')"><span class="tr-seg-ic">🧭</span>直達</button></div>
+<div id="trFavs"></div>
+<div id="trBus">
+<div class="tr-search"><input id="trRoute" type="text" placeholder="路線 Route e.g. 89C" autocomplete="off"><button onclick="trSearchBus()">Search</button></div>
+<div id="trBusResults"></div>
+</div>
+<div id="trMtr" style="display:none">
+<div class="tr-ddrow">
+<div class="tr-dd"><label>路線 Line</label><select id="trLineSel" onchange="trLineSelect()"></select></div>
+<div class="tr-dd"><label>車站 Station</label><select id="trStaSel" onchange="trStaSelect()" disabled><option value="">先揀路線 Pick a line first</option></select></div>
+</div>
+<div class="tr-search"><input id="trStation" type="text" placeholder="或者打站名搜尋 Search station e.g. 沙田" autocomplete="off" oninput="trStationSearch()"></div>
+<div id="trMtrResults"></div>
+</div>
+<div id="trGmb" style="display:none">
+<div class="tr-search"><input id="trGmbRoute" type="text" placeholder="專線小巴路線 Minibus route e.g. 1" autocomplete="off"><button onclick="trSearchGmb()">Search</button></div>
+<div id="trGmbResults"></div>
+</div>
+<div id="trDirect" style="display:none">
+<div class="tr-search"><input id="trFrom" type="text" placeholder="起點 From" autocomplete="off"></div>
+<div class="tr-search"><input id="trTo" type="text" placeholder="終點 To" autocomplete="off"><button onclick="trSearchDirect()">Search</button></div>
+<div id="trDirectResults"></div>
+</div>
+<p class="tr-updated" id="trUpdated"></p>
+
+</main>
+
+
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* ----- Transport: Bus + MTR real-time ----- */
+const MTR_LINES=[{"code":"AEL","tc":"機場快線","en":"Airport Express","color":"#00888A","stations":[{"code":"HOK","tc":"香港","en":"Hong Kong"},{"code":"KOW","tc":"九龍","en":"Kowloon"},{"code":"TSY","tc":"青衣","en":"Tsing Yi"},{"code":"AIR","tc":"機場","en":"Airport"},{"code":"AWE","tc":"博覽館","en":"AsiaWorld-Expo"}]},{"code":"TCL","tc":"東涌線","en":"Tung Chung Line","color":"#F7943E","stations":[{"code":"HOK","tc":"香港","en":"Hong Kong"},{"code":"KOW","tc":"九龍","en":"Kowloon"},{"code":"OLY","tc":"奧運","en":"Olympic"},{"code":"NAC","tc":"南昌","en":"Nam Cheong"},{"code":"LAK","tc":"茘景","en":"Lai King"},{"code":"TSY","tc":"青衣","en":"Tsing Yi"},{"code":"SUN","tc":"欣澳","en":"Sunny Bay"},{"code":"TUC","tc":"東涌","en":"Tung Chung"}]},{"code":"TML","tc":"屯馬線","en":"Tuen Ma Line","color":"#923011","stations":[{"code":"TUM","tc":"屯門","en":"Tuen Mun"},{"code":"SIH","tc":"兆康","en":"Siu Hong"},{"code":"TIS","tc":"天水圍","en":"Tin Shui Wai"},{"code":"LOP","tc":"朗屏","en":"Long Ping"},{"code":"YUL","tc":"元朗","en":"Yuen Long"},{"code":"KSR","tc":"錦上路","en":"Kam Sheung Road"},{"code":"TWW","tc":"荃灣西","en":"Tsuen Wan West"},{"code":"MEF","tc":"美孚","en":"Mei Foo"},{"code":"NAC","tc":"南昌","en":"Nam Cheong"},{"code":"AUS","tc":"柯士甸","en":"Austin"},{"code":"ETS","tc":"尖東","en":"East Tsim Sha Tsui"},{"code":"HUH","tc":"紅磡","en":"Hung Hom"},{"code":"HOM","tc":"何文田","en":"Ho Man Tin"},{"code":"TKW","tc":"土瓜灣","en":"To Kwa Wan"},{"code":"SUW","tc":"宋皇臺","en":"Sung Wong Toi"},{"code":"KAT","tc":"啟德","en":"Kai Tak"},{"code":"DIH","tc":"鑽石山","en":"Diamond Hill"},{"code":"HIK","tc":"顯徑","en":"Hin Keng"},{"code":"TAW","tc":"大圍","en":"Tai Wai"},{"code":"CKT","tc":"車公廟","en":"Che Kung Temple"},{"code":"STW","tc":"沙田圍","en":"Sha Tin Wai"},{"code":"CIO","tc":"第一城","en":"City One"},{"code":"SHM","tc":"石門","en":"Shek Mun"},{"code":"TSH","tc":"大水坑","en":"Tai Shui Hang"},{"code":"HEO","tc":"恆安","en":"Heng On"},{"code":"MOS","tc":"馬鞍山","en":"Ma On Shan"},{"code":"WKS","tc":"烏溪沙","en":"Wu Kai Sha"}]},{"code":"TKL","tc":"將軍澳線","en":"Tseung Kwan O Line","color":"#7D499D","stations":[{"code":"NOP","tc":"北角","en":"North Point"},{"code":"QUB","tc":"鰂魚涌","en":"Quarry Bay"},{"code":"YAT","tc":"油塘","en":"Yau Tong"},{"code":"LHP","tc":"康城","en":"LOHAS Park"},{"code":"TIK","tc":"調景嶺","en":"Tiu Keng Leng"},{"code":"TKO","tc":"將軍澳","en":"Tseung Kwan O"},{"code":"HAH","tc":"坑口","en":"Hang Hau"},{"code":"POA","tc":"寶琳","en":"Po Lam"}]},{"code":"EAL","tc":"東鐵線","en":"East Rail Line","color":"#53B7E8","stations":[{"code":"ADM","tc":"金鐘","en":"Admiralty"},{"code":"EXC","tc":"會展","en":"Exhibition Centre"},{"code":"HUH","tc":"紅磡","en":"Hung Hom"},{"code":"MKK","tc":"旺角東","en":"Mong Kok East"},{"code":"KOT","tc":"九龍塘","en":"Kowloon Tong"},{"code":"TAW","tc":"大圍","en":"Tai Wai"},{"code":"SHT","tc":"沙田","en":"Sha Tin"},{"code":"FOT","tc":"火炭","en":"Fo Tan"},{"code":"UNI","tc":"大學","en":"University"},{"code":"TAP","tc":"大埔墟","en":"Tai Po Market"},{"code":"TWO","tc":"太和","en":"Tai Wo"},{"code":"FAN","tc":"粉嶺","en":"Fanling"},{"code":"SHS","tc":"上水","en":"Sheung Shui"},{"code":"LOW","tc":"羅湖","en":"Lo Wu"},{"code":"LMC","tc":"落馬洲","en":"Lok Ma Chau"}]},{"code":"SIL","tc":"南港島線","en":"South Island Line","color":"#BAC429","stations":[{"code":"SOH","tc":"海怡半島","en":"South Horizons"},{"code":"LET","tc":"利東","en":"Lei Tung"},{"code":"WCH","tc":"黃竹坑","en":"Wong Chuk Hang"},{"code":"OCP","tc":"海洋公園","en":"Ocean Park"},{"code":"ADM","tc":"金鐘","en":"Admiralty"}]},{"code":"TWL","tc":"荃灣線","en":"Tsuen Wan Line","color":"#ED1D24","stations":[{"code":"CEN","tc":"中環","en":"Central"},{"code":"ADM","tc":"金鐘","en":"Admiralty"},{"code":"TST","tc":"尖沙咀","en":"Tsim Sha Tsui"},{"code":"JOR","tc":"佐敦","en":"Jordan"},{"code":"YMT","tc":"油麻地","en":"Yau Ma Tei"},{"code":"MOK","tc":"旺角","en":"Mong Kok"},{"code":"PRE","tc":"太子","en":"Prince Edward"},{"code":"SSP","tc":"深水埗","en":"Sham Shui Po"},{"code":"CSW","tc":"長沙灣","en":"Cheung Sha Wan"},{"code":"LCK","tc":"茘枝角","en":"Lai Chi Kok"},{"code":"MEF","tc":"美孚","en":"Mei Foo"},{"code":"LAK","tc":"茘景","en":"Lai King"},{"code":"KWF","tc":"葵芳","en":"Kwai Fong"},{"code":"KWH","tc":"葵興","en":"Kwai Hing"},{"code":"TWH","tc":"大窩口","en":"Tai Wo Hau"},{"code":"TSW","tc":"荃灣","en":"Tsuen Wan"}]},{"code":"ISL","tc":"港島線","en":"Island Line","color":"#007DC5","stations":[{"code":"KET","tc":"堅尼地城","en":"Kennedy Town"},{"code":"HKU","tc":"香港大學","en":"HKU"},{"code":"SYP","tc":"西營盤","en":"Sai Ying Pun"},{"code":"SHW","tc":"上環","en":"Sheung Wan"},{"code":"CEN","tc":"中環","en":"Central"},{"code":"ADM","tc":"金鐘","en":"Admiralty"},{"code":"WAC","tc":"灣仔","en":"Wan Chai"},{"code":"CAB","tc":"銅鑼灣","en":"Causeway Bay"},{"code":"TIH","tc":"天后","en":"Tin Hau"},{"code":"FOH","tc":"炮台山","en":"Fortress Hill"},{"code":"NOP","tc":"北角","en":"North Point"},{"code":"QUB","tc":"鰂魚涌","en":"Quarry Bay"},{"code":"TAK","tc":"太古","en":"Tai Koo"},{"code":"SWH","tc":"西灣河","en":"Sai Wan Ho"},{"code":"SKW","tc":"筲箕灣","en":"Shau Kei Wan"},{"code":"HFC","tc":"杏花邨","en":"Heng Fa Chuen"},{"code":"CHW","tc":"柴灣","en":"Chai Wan"}]},{"code":"KTL","tc":"觀塘線","en":"Kwun Tong Line","color":"#00AB4E","stations":[{"code":"WHA","tc":"黃埔","en":"Whampoa"},{"code":"HOM","tc":"何文田","en":"Ho Man Tin"},{"code":"YMT","tc":"油麻地","en":"Yau Ma Tei"},{"code":"MOK","tc":"旺角","en":"Mong Kok"},{"code":"PRE","tc":"太子","en":"Prince Edward"},{"code":"SKM","tc":"石硤尾","en":"Shek Kip Mei"},{"code":"KOT","tc":"九龍塘","en":"Kowloon Tong"},{"code":"LOF","tc":"樂富","en":"Lok Fu"},{"code":"WTS","tc":"黃大仙","en":"Wong Tai Sin"},{"code":"DIH","tc":"鑽石山","en":"Diamond Hill"},{"code":"CHH","tc":"彩虹","en":"Choi Hung"},{"code":"KOB","tc":"九龍灣","en":"Kowloon Bay"},{"code":"NTK","tc":"牛頭角","en":"Ngau Tau Kok"},{"code":"KWT","tc":"觀塘","en":"Kwun Tong"},{"code":"LAT","tc":"藍田","en":"Lam Tin"},{"code":"YAT","tc":"油塘","en":"Yau Tong"},{"code":"TIK","tc":"調景嶺","en":"Tiu Keng Leng"}]},{"code":"DRL","tc":"迪士尼線","en":"Disneyland Resort Line","color":"#F173AC","stations":[{"code":"DIS","tc":"迪士尼","en":"Disneyland Resort"},{"code":"SUN","tc":"欣澳","en":"Sunny Bay"}]}];
+let trStarted=false,trTimer=null,trKmbRoutes=null,trKmbStops=null,trCtbRoutes=null;
+const trCtbStopCache={};
+const trFavs=()=>{try{return JSON.parse(localStorage.getItem("transport_favs_v1")||"[]")}catch(e){return[]}};
+const trSaveFavs=f=>localStorage.setItem("transport_favs_v1",JSON.stringify(f));
+const trMins=eta=>{const m=Math.round((new Date(eta)-Date.now())/60000);return m<=0?"即將到達":m+" <small>分鐘 min</small>"};
+const trMinClass=eta=>((new Date(eta)-Date.now())/60000<=3)?"tr-min soon":"tr-min";
+async function trJson(url){const r=await fetch(url);if(!r.ok)throw new Error(r.status);return r.json()}
+function trStamp(){$("#trUpdated").textContent="更新 Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · 每30秒自動更新 Auto-refresh 30s"}
+function trMode(m){
+  $("#trSegBus").classList.toggle("active",m==="bus");$("#trSegMtr").classList.toggle("active",m==="mtr");$("#trSegGmb").classList.toggle("active",m==="gmb");$("#trSegDirect").classList.toggle("active",m==="direct");
+  $("#trBus").style.display=m==="bus"?"":"none";$("#trMtr").style.display=m==="mtr"?"":"none";$("#trGmb").style.display=m==="gmb"?"":"none";$("#trDirect").style.display=m==="direct"?"":"none";
+}
+async function trInit(){
+  if(trStarted){trRefreshFavs();return}
+  trStarted=true;
+  $("#trLineSel").innerHTML='<option value="">揀路線 Choose line</option>'+MTR_LINES.map(l=>`<option value="${l.code}">${l.tc} ${l.en}</option>`).join("");
+  $("#trRoute").addEventListener("keydown",e=>{if(e.key==="Enter")trSearchBus()});
+  trRefreshFavs();
+  trTimer=setInterval(()=>{{trRefreshFavs();trRefreshOpen()}},30000);
+}
+function trRouteCard(co,d){
+  const bound=d.bound==="O"?"outbound":"inbound";
+  return `<div class="tr-card tr-acc" data-co="${co}" data-route="${d.route}" data-bound="${bound}">
+    <div class="tr-acc-head" onclick="trToggleRoute(this.parentElement)">
+    <div><h4>${co==="KMB"?"九巴 KMB":"城巴 Citybus"} ${esc(d.route)} · ${esc(d.orig_tc)} → ${esc(d.dest_tc)}</h4>
+    <span class="en">${esc(d.orig_en)} → ${esc(d.dest_en)}</span></div><span class="tr-chev">›</span></div>
+    <div class="tr-sub"></div></div>`;
+}
+async function trSearchBus(){
+  const q=$("#trRoute").value.trim().toUpperCase();if(!q)return;
+  $("#trBusResults").innerHTML="<p class='hint'>搜尋中… Searching…</p>";
+  try{
+    const [ko,ki,ctb]=await Promise.all([
+      trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route/${q}/outbound/1`).catch(()=>null),
+      trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route/${q}/inbound/1`).catch(()=>null),
+      trJson(`https://rt.data.gov.hk/v2/transport/citybus/route/CTB/${q}`).catch(()=>null)
+    ]);
+    let html="";
+    if(ko&&ko.data&&ko.data.route)html+=trRouteCard("KMB",ko.data);
+    if(ki&&ki.data&&ki.data.route)html+=trRouteCard("KMB",ki.data);
+    if(ctb&&ctb.data&&ctb.data.route){
+      const r=ctb.data;
+      html+=trRouteCard("CTB",{route:r.route,bound:"O",orig_tc:r.orig_tc,orig_en:r.orig_en,dest_tc:r.dest_tc,dest_en:r.dest_en});
+      html+=trRouteCard("CTB",{route:r.route,bound:"I",orig_tc:r.dest_tc,orig_en:r.dest_en,dest_tc:r.orig_tc,dest_en:r.orig_en});
+    }
+    $("#trBusResults").innerHTML=html||"<p class='hint'>搵唔到呢條線。Route not found.</p>";
+  }catch(e){$("#trBusResults").innerHTML="<p class='hint'>未能載入數據，請再試。Could not load data, please retry.</p>"}
+}
+async function trToggleRoute(card){
+  const was=card.classList.contains("open");
+  $$("#trBusResults .tr-acc.open").forEach(c=>c.classList.remove("open"));
+  if(was)return;
+  card.classList.add("open");
+  const sub=card.querySelector(".tr-sub");
+  if(sub.dataset.loaded)return;
+  sub.innerHTML="<p class='hint' style='padding:10px 14px'>載入車站… Loading stops…</p>";
+  const{co,route,bound}=card.dataset;
+  try{
+    let stops=[];
+    if(co==="KMB"){
+      if(!trKmbStops){const all=(await trJson("https://data.etabus.gov.hk/v1/transport/kmb/stop/")).data;trKmbStops={};for(const s of all)trKmbStops[s.stop]=s}
+      const rs=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${bound}/1`)).data;
+      stops=rs.map(r=>({id:r.stop,...(trKmbStops[r.stop]||{})}));
+    }else{
+      const rs=(await trJson(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${route}/${bound}`)).data;
+      stops=await Promise.all(rs.map(async r=>{
+        if(!trCtbStopCache[r.stop])trCtbStopCache[r.stop]=(await trJson(`https://rt.data.gov.hk/v2/transport/citybus/stop/${r.stop}`)).data;
+        return{id:r.stop,...trCtbStopCache[r.stop]};
+      }));
+    }
+    card._stops=stops;
+    sub.innerHTML=stops.map((s,i)=>`<div class="tr-substop" onclick="trToggleStop(this,${i})">${i+1}. ${esc(s.name_tc||"")}<span class="en">${esc(s.name_en||"")}</span></div><div class="tr-subeta"></div>`).join("");
+    sub.dataset.loaded="1";
+  }catch(e){sub.innerHTML="<p class='hint' style='padding:10px 14px'>未能載入車站。Could not load stops.</p>"}
+}
+async function trBusEtaData(co,route,bound,stopId){
+  let data=[];
+  if(co==="KMB"){
+    data=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${stopId}/${route}/1`)).data
+      .filter(e=>e.dir===(bound==="outbound"?"O":"I")&&e.eta);
+  }else{
+    data=(await trJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${stopId}/${route}`)).data
+      .filter(e=>e.dir===(bound==="outbound"?"O":"I")&&e.eta);
+  }
+  return data.slice(0,5);
+}
+function trEtaHtml(data){
+  const fresh=data.filter(e=>new Date(e.eta)-Date.now()>-60000).slice(0,3);
+  if(!fresh.length)return "<p class='hint'>暫無班次資料 No ETA available</p>";
+  return fresh.map((e,i)=>{
+    const mins=Math.round((new Date(e.eta)-Date.now())/60000);
+    const clock=new Date(e.eta).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",hour12:false});
+    const label=mins<=0?"即將到達":mins+" 分鐘";
+    return `<div class="tr-busrow${i===0?" first":""}"><span class="m${mins<=3?" soon":""}">${label}</span><span class="c">（${clock} 到站）</span></div>`;
+  }).join("")+(fresh[0].rmk_tc?`<p class='hint' style="margin:6px 0 0">${esc(fresh[0].rmk_tc)}</p>`:"");
+}
+async function trToggleStop(el,i){
+  const card=el.closest(".tr-acc"),eta=el.nextElementSibling;
+  const was=eta.classList.contains("show");
+  card.querySelectorAll(".tr-subeta.show").forEach(e=>e.classList.remove("show"));
+  card.querySelectorAll(".tr-substop.sel").forEach(e=>e.classList.remove("sel"));
+  if(was){window._trOpen=null;return}
+  el.classList.add("sel");eta.classList.add("show");eta.innerHTML="<span class='hint'>載入…</span>";
+  window._trOpen={kind:"bus",el,i};
+  const{co,route,bound}=card.dataset;const s=card._stops[i];
+  const fav={type:"bus",co,route,bound,stop:s.id,stopTc:s.name_tc||"",stopEn:s.name_en||""};
+  const isFav=trFavs().some(f=>JSON.stringify(f)===JSON.stringify(fav));
+  try{
+    const d=await trBusEtaData(co,route,bound,s.id);
+    eta.innerHTML=`<button class="tr-star ${isFav?"on":""}" onclick='trToggleFav(${JSON.stringify(fav)},this)'>★</button><button class="tr-refresh" onclick="trRefreshOpen()">↻ Refresh</button>`+
+      (d[0]?`<div class="en">往 ${esc(d[0].dest_tc||"")} · to ${esc(d[0].dest_en||"")}</div>`:"")+trEtaHtml(d);
+    trStamp();
+  }catch(e){eta.innerHTML="<span class='hint'>未能載入。Could not load.</span>"}
+}
+async function trRefreshOpen(){
+  const o=window._trOpen;if(!o)return;
+  let eta=null;
+  if(o.kind==="bus"||o.kind==="gmb"){if(!document.body.contains(o.el))return;eta=o.el.nextElementSibling;
+    if(!eta||!eta.classList.contains("show"))return;}
+  try{
+    if(o.kind==="bus"){
+      const card=o.el.closest(".tr-acc");const{co,route,bound}=card.dataset;const s=card._stops[o.i];
+      const fav={type:"bus",co,route,bound,stop:s.id,stopTc:s.name_tc||"",stopEn:s.name_en||""};
+      const isFav=trFavs().some(f=>JSON.stringify(f)===JSON.stringify(fav));
+      const d=await trBusEtaData(co,route,bound,s.id);
+      eta.innerHTML=`<button class="tr-star ${isFav?"on":""}" onclick='trToggleFav(${JSON.stringify(fav)},this)'>★</button><button class="tr-refresh" onclick="trRefreshOpen()">↻ Refresh</button>`+
+        (d[0]?`<div class="en">往 ${esc(d[0].dest_tc||"")} · to ${esc(d[0].dest_en||"")}</div>`:"")+trEtaHtml(d);
+    }else if(o.kind==="gmb"){
+      const card=o.el.closest(".tr-acc");const s=card._stops[o.i];
+      const fav={type:"gmb",routeId:card.dataset.gmb,seq:card.dataset.seq,code:card.dataset.code,stop:s.stop_id,stopTc:s.name_tc,stopEn:s.name_en};
+      const isFav=trFavs().some(f=>JSON.stringify(f)===JSON.stringify(fav));
+      const d=await trGmbEtaData(card.dataset.gmb,card.dataset.seq,s.stop_id);
+      eta.innerHTML=`<button class="tr-star ${isFav?"on":""}" onclick='trToggleFav(${JSON.stringify(fav)},this)'>★</button><button class="tr-refresh" onclick="trRefreshOpen()">↻ Refresh</button>`+trEtaHtml(d);
+    }else{
+      const box=document.getElementById(o.boxId);if(!box)return;
+      box.innerHTML=await trStationCardHtml(o.lineCode,o.staCode);
+    }
+    trStamp();
+  }catch(e){}
+}
+function trToggleFav(fav,btn){
+  let f=trFavs();const key=JSON.stringify(fav);
+  if(f.some(x=>JSON.stringify(x)===key))f=f.filter(x=>JSON.stringify(x)!==key);
+  else f.push(fav);
+  trSaveFavs(f);if(btn)btn.classList.toggle("on");trRefreshFavs();
+}
+async function trRefreshFavs(){
+  const favs=trFavs();const box=$("#trFavs");if(!box)return;
+  if(!favs.length){box.innerHTML="";return}
+  box.innerHTML="<h4 style='margin:6px 0'>★ 我的收藏 Favourites</h4>"+favs.map((f,i)=>`<div class="tr-card" id="trFav${i}">載入…</div>`).join("");
+  favs.forEach(async(f,i)=>{
+    const el=document.getElementById("trFav"+i);if(!el)return;
+    try{
+      if(f.type==="bus"){
+        const d=await trBusEtaData(f.co,f.route,f.bound,f.stop);
+        el.innerHTML=`<button class="tr-star on" onclick='trToggleFav(${JSON.stringify(f)},null)'>★</button><button class="tr-refresh" onclick="trRefreshFavs()">↻ Refresh</button>
+          <h4>🚌 ${f.route} · ${esc(f.stopTc)}</h4><span class="en">${esc(f.stopEn)}${d[0]?" · 往 "+esc(d[0].dest_tc||"")+" to "+esc(d[0].dest_en||""):""}</span>`+trEtaHtml(d);
+      }else if(f.type==="gmb"){
+        const d=await trGmbEtaData(f.routeId,f.seq,f.stop);
+        el.innerHTML=`<button class="tr-star on" onclick='trToggleFav(${JSON.stringify(f)},null)'>★</button><button class="tr-refresh" onclick="trRefreshFavs()">↻ Refresh</button>
+          <h4>🚐 專線小巴 ${esc(f.code)} · ${esc(f.stopTc)}</h4><span class="en">${esc(f.stopEn)}</span>`+trEtaHtml(d);
+      }else{
+        const line=MTR_LINES.find(l=>l.code===f.line);const sta=line.stations.find(s=>s.code===f.sta);
+        el.innerHTML=`<button class="tr-star on" onclick='trToggleFav(${JSON.stringify(f)},null)'>★</button><button class="tr-refresh" onclick="trRefreshFavs()">↻ Refresh</button>
+          <h4>🚇 ${sta.tc}站 <span class="en">${sta.en}</span></h4>`+await trStationCardHtml(f.line,f.sta);
+      }
+    }catch(e){el.innerHTML="<p class='hint'>未能載入。Could not load.</p>"}
+  });
+  trStamp();
+}
+function trLineSelect(){
+  const code=$("#trLineSel").value;
+  const sel=$("#trStaSel");
+  if(!code){sel.innerHTML='<option value="">先揀路線 Pick a line first</option>';sel.disabled=true;return}
+  const line=MTR_LINES.find(l=>l.code===code);
+  sel.disabled=false;
+  sel.innerHTML='<option value="">揀車站 Choose station</option>'+line.stations.map(s=>`<option value="${s.code}">${s.tc} ${s.en}</option>`).join("");
+}
+function trStaSelect(){
+  const code=$("#trLineSel").value,sta=$("#trStaSel").value;
+  if(code&&sta)trShowStation(code,sta);
+}
+function trStationSearch(){
+  const q=$("#trStation").value.trim().toLowerCase();if(!q){$("#trMtrResults").innerHTML="";return}
+  const hits=[];const seen=new Set();
+  for(const l of MTR_LINES)for(const s of l.stations)
+    if((s.tc.includes(q)||s.en.toLowerCase().includes(q))&&!seen.has(s.code)){seen.add(s.code);hits.push({l,s})}
+  $("#trMtrResults").innerHTML=hits.slice(0,20).map(({l,s})=>
+    `<div class="tr-card" onclick="trShowStation('${l.code}','${s.code}')"><h4>${s.tc}站</h4><span class="en">${s.en}</span></div>`).join("")
+    ||"<p class='hint'>搵唔到呢個站。Station not found.</p>";
+}
+function trStationLines(staCode){
+  const codes=[staCode];
+  if(staCode==="TST")codes.push("ETS");
+  if(staCode==="ETS")codes.push("TST");
+  const out=[];
+  for(const l of MTR_LINES)for(const s of l.stations)
+    if(codes.includes(s.code))out.push({line:l,sta:s});
+  return out;
+}
+async function trStationCardHtml(lineCode,staCode){
+  const groups=trStationLines(staCode);
+  const parts=await Promise.all(groups.map(async({line,sta})=>{
+    const j=await trJson(`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${line.code}&sta=${sta.code}&lang=TC`);
+    const d=(j.data||{})[line.code+"-"+sta.code]||{};
+    return `<div style="margin:12px 0 4px"><span class="tr-linepill" style="background:${line.color}">${line.tc} ${line.en}</span></div>`+
+      ((j.status&&j.status!==1&&j.message)?`<p class='hint'>${esc(j.message)}</p>`:"")+trMtrDirsHtml(line,d);
+  }));
+  return parts.join("");
+}
+async function trShowStation(lineCode,staCode){
+  const line=MTR_LINES.find(l=>l.code===lineCode);
+  const sta=line.stations.find(s=>s.code===staCode);
+  const fav={type:"mtr",line:lineCode,sta:staCode};
+  const isFav=trFavs().some(f=>JSON.stringify(f)===JSON.stringify(fav));
+  $("#trMtrResults").innerHTML=`<div class="tr-card" id="trStaCard">
+    <button class="tr-star ${isFav?"on":""}" onclick='trToggleFav(${JSON.stringify(fav)},this)'>★</button>
+    <button class="tr-refresh" onclick="trRefreshOpen()">↻ Refresh</button>
+    <h4 style="font-size:19px">${sta.tc}站 <span class="en">${sta.en}</span></h4>
+    <div id="trStaBox">載入…</div></div>`;
+  window._trOpen={kind:"mtr",lineCode,staCode,boxId:"trStaBox"};
+  try{$("#trStaBox").innerHTML=await trStationCardHtml(lineCode,staCode);trStamp()}
+  catch(e){$("#trStaBox").innerHTML="<span class='hint'>未能載入。Could not load.</span>"}
+}
+function trMtrDirsHtml(line,d){
+  let html="";
+  for(const dir of["UP","DOWN"]){
+    const trains=(d[dir]||[]).filter(t=>t.valid!=="N"&&(!t.time||new Date(t.time.replace(" ","T"))-Date.now()>-60000)).slice(0,3);
+    if(!trains.length)continue;
+    const destOf=c=>line.stations.find(s=>s.code===c)||{tc:c,en:""};
+    const dest=destOf(trains[0].dest);
+    const branched=new Set(trains.map(t=>t.dest)).size>1;
+    html+=`<div class="tr-dir">往 ${dest.tc} · to ${dest.en}（${trains[0].plat}號月台 Platform ${trains[0].plat}）</div>`+
+      trains.map((t,i)=>{
+        const mins=t.time?Math.round((new Date(t.time.replace(" ","T"))-Date.now())/60000):+t.ttnt;
+        const clock=t.time?t.time.slice(11,16):"";
+        const label=mins<=0?"即將到達":mins+" 分鐘";
+        return `<div class="tr-busrow${i===0?" first":""}"><span class="m${mins<=3?" soon":""}">${label}</span><span class="c">（${clock} 到站${branched?" · 往"+destOf(t.dest).tc:""}）</span></div>`;
+      }).join("");
+  }
+  return html||"<p class='hint'>暫無班次資料 No train data</p>";
+}
+
+
+function trFuzzy(name,q){if(!q)return false;if(name.includes(q))return true;let i=0;for(const c of name){if(c===q[i])i++;if(i===q.length)return true}return false}
+/* ----- Direct point-to-point (same route, no transfer) ----- */
+async function trSearchDirect(){
+  const from=$("#trFrom").value.trim(),to=$("#trTo").value.trim();
+  const box=$("#trDirectResults");
+  if(!from||!to){box.innerHTML="<p class='hint'>請輸入起點同終點 Enter origin and destination</p>";return}
+  box.innerHTML="<p class='hint'>搜尋直達路線… Searching direct routes…</p>";
+  const results=[];
+  try{
+    // MTR direct
+    for(const line of MTR_LINES){
+      const fi=line.stations.findIndex(s=>s.tc.includes(from)||s.en.toLowerCase().includes(from.toLowerCase()));
+      const ti=line.stations.findIndex(s=>s.tc.includes(to)||s.en.toLowerCase().includes(to.toLowerCase()));
+      if(fi>=0&&ti>=0&&fi!==ti){
+        const dir=ti>fi?"DOWN":"UP";
+        try{
+          const d=await trJson(`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${line.code}&sta=${line.stations[fi].code}&lang=TC`);
+          const rec=d.data&&d.data[line.code+"-"+line.stations[fi].code];
+          const trains=(rec&&rec[dir]||[]).filter(t=>t.valid!=="N").slice(0,3);
+          results.push({kind:"mtr",title:`🚇 ${line.tc} ${line.en}`,sub:`${line.stations[fi].tc} → ${line.stations[ti].tc}（${Math.abs(ti-fi)} 站）`,
+            eta:trains.map(t=>({eta:t.time,rmk_tc:""}))});
+        }catch(e){}
+      }
+    }
+    // KMB direct
+    if(!trKmbStops){const all=(await trJson("https://data.etabus.gov.hk/v1/transport/kmb/stop/")).data;trKmbStops={};for(const s of all)trKmbStops[s.stop]=s}
+    const stops=Object.values(trKmbStops);
+    const match=(s,q)=>trFuzzy(s.name_tc,q)||(s.name_en||"").toLowerCase().includes(q.toLowerCase());
+    const fromStops=stops.filter(s=>match(s,from)).slice(0,6);
+    const toIds=new Set(stops.filter(s=>match(s,to)).map(s=>s.stop));
+    const seen=new Set();
+    await Promise.all(fromStops.map(async fs=>{
+      let etas=[];try{etas=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${fs.stop}`)).data||[]}catch(e){return}
+      const cand={};
+      for(const e of etas){const k=e.route+"|"+e.dir;if(e.eta&&!cand[k])cand[k]=[];if(e.eta)cand[k].push(e)}
+      await Promise.all(Object.keys(cand).map(async k=>{
+        if(seen.has(k+"|"+fs.stop))return;seen.add(k+"|"+fs.stop);
+        const [route,dir]=k.split("|");const bound=dir==="O"?"outbound":"inbound";
+        try{
+          const rs=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${bound}/1`)).data||[];
+          const fi=rs.findIndex(r=>r.stop===fs.stop);
+          const ti=rs.findIndex((r,i)=>i>fi&&toIds.has(r.stop));
+          if(fi>=0&&ti>fi){
+            const dest=trKmbStops[rs[ti].stop];
+            results.push({kind:"bus",title:`🚌 九巴 KMB ${route} · 往 ${cand[k][0].dest_tc||""}`,
+              sub:`${fs.name_tc} → ${dest?dest.name_tc:to}（${ti-fi} 站）`,eta:cand[k]});
+          }
+        }catch(e){}
+      }));
+    }));
+  }catch(e){}
+  if(!results.length){box.innerHTML="<p class='hint'>搵唔到直達路線，幫你睇埋一轉車… No direct route, checking one-transfer…</p>"}
+  box.innerHTML=results.map(r=>`<div class="tr-card"><h4>${esc(r.title)}</h4><span class="en">${esc(r.sub)}</span>${trEtaHtml(r.eta)}</div>`).join("");
+  trStamp();
+  const tbox=document.createElement("div");tbox.innerHTML="<p class='hint'>搜尋一轉車路線… Searching one-transfer routes…</p>";box.appendChild(tbox);
+  try{
+    const [mtrs,gtrs,ctrs,kmbIdx,ctb]=await Promise.all([trMtrTransfer(from,to).catch(()=>[]),trGmbTransfer(from,to).catch(()=>[]),trCrossTransfer(from,to).catch(()=>[]),trKmbIdxTransfer(from,to).catch(()=>({direct:[],transfer:[]})),trCtbTransfer(from,to).catch(()=>({direct:[],transfer:[]}))]);
+    const trs=[];
+    const wtrs=kmbIdx.transfer;
+    const allTr=[...ctrs,...mtrs,...gtrs,...wtrs,...ctb.transfer,
+      ...trs.map(x=>({title:`🚌 ${x.a.r.route} → 轉 ${x.b.r.route}`,
+        sub:`${x.a.fs.name_tc} 上車（${x.leg1Stops} 站）→ ${x.transfer?x.transfer.name_tc:""} 落車轉乘 → ${x.b.r.route}（${x.leg2Stops} 站）→ ${x.b.ts.name_tc}`,
+        total:x.total,eta:x.a.r.etas,eta2:x.b.r.etas,fareLegs:[{route:x.a.r.route,dir:x.a.r.dir,on:x.a.fi+1,off:x.a.fi+1+x.leg1Stops},{route:x.b.r.route,dir:x.b.r.dir,on:x.b.ti+1-x.leg2Stops,off:x.b.ti+1}],lat:x.transfer?x.transfer.lat:null,lon:x.transfer?x.transfer.long:null}))];
+    allTr.forEach(x=>{x.estMin=Math.round(x.total*2.5+5+(x.walkM?x.walkM/80:0))});
+    allTr.sort((a,b)=>a.estMin-b.estMin);
+    await trLoadFares();
+    allTr.forEach(x=>{x.fare=trFareOf(x.title,x)});
+    trAllTr=allTr;
+    const mhtml=`<div class="tr-sortbar"><button class="tr-sorttab active" onclick="trSortTr('time',this)">最短車程</button><button class="tr-sorttab" onclick="trSortTr('price',this)">最少車費</button></div><div id="trTrList">${[...allTr].sort((a,b)=>a.estMin-b.estMin).map(x=>trListRowHtml(x)).join("")}</div>`;
+    const ctbHtml=ctb.direct.map(x=>{x.estMin=Math.round(x.total*2.5);return trTimelineHtml(x)}).join("");
+    tbox.innerHTML=(ctbHtml?("<h4 style='margin:14px 0 6px'>🚌 城巴直達 Citybus direct</h4>"+ctbHtml):"")+(mhtml?("<h4 style='margin:14px 0 6px'>🔀 一轉車 One transfer</h4>"+mhtml)
+      :"<p class='hint'>搵唔到一轉車路線 No one-transfer route found</p>");
+  }catch(e){tbox.innerHTML="<p class='hint'>一轉車搜尋未能載入 Could not load transfer search</p>"}
+}
+/* ----- Green minibus (GMB) ----- */
+async function trSearchGmb(){
+  const q=$("#trGmbRoute").value.trim().toUpperCase();if(!q)return;
+  const box=$("#trGmbResults");box.innerHTML="<p class='hint'>搜尋中… Searching…</p>";
+  try{
+    const regions=["HKI","KLN","NT"];
+    const all=await Promise.all(regions.map(r=>trJson(`https://data.etagmb.gov.hk/route/${r}/${q}`).catch(()=>null)));
+    let html="";
+    all.forEach((res,i)=>{
+      for(const route of (res&&res.data||[])){
+        for(const dir of route.directions||[]){
+          html+=`<div class="tr-card tr-acc" data-gmb="${route.route_id}" data-seq="${dir.route_seq}" data-code="${esc(route.route_code)}">
+            <div class="tr-acc-head" onclick="trToggleGmb(this.parentElement)"><div>
+            <h4>專線小巴 ${esc(route.route_code)} · ${esc(dir.orig_tc)} → ${esc(dir.dest_tc)}</h4>
+            <span class="en">${esc(dir.orig_en)} → ${esc(dir.dest_en)}</span></div><span class="tr-chev">›</span></div>
+            <div class="tr-sub"></div></div>`;
+        }
+      }
+    });
+    box.innerHTML=html||"<p class='hint'>搵唔到呢條專線小巴路線 No such green minibus route</p>";
+  }catch(e){box.innerHTML="<p class='hint'>未能載入。Could not load.</p>"}
+}
+async function trToggleGmb(card){
+  const was=card.classList.contains("open");
+  document.querySelectorAll("#trGmbResults .tr-acc.open").forEach(c=>{if(c!==card)c.classList.remove("open")});
+  if(was){card.classList.remove("open");return}
+  card.classList.add("open");
+  const sub=card.querySelector(".tr-sub");
+  if(card._stops)return;
+  sub.innerHTML="<p class='hint' style='padding:10px 14px'>載入站名…</p>";
+  try{
+    const d=await trJson(`https://data.etagmb.gov.hk/route-stop/${card.dataset.gmb}/${card.dataset.seq}`);
+    card._stops=d.data.route_stops;
+    sub.innerHTML=card._stops.map((s,i)=>`<div class="tr-substop" onclick="trToggleGmbStop(this,${i})">${s.stop_seq}. ${esc(s.name_tc)}<span class="en">${esc(s.name_en)}</span></div><div class="tr-subeta"></div>`).join("");
+  }catch(e){sub.innerHTML="<p class='hint' style='padding:10px 14px'>未能載入。Could not load.</p>"}
+}
+async function trGmbEtaData(routeId,seq,stopId){
+  const d=await trJson(`https://data.etagmb.gov.hk/eta/stop/${stopId}`);
+  const rec=(d.data||[]).find(r=>String(r.route_id)===String(routeId)&&String(r.route_seq)===String(seq));
+  return (rec&&rec.eta||[]).map(e=>({eta:e.timestamp,rmk_tc:e.remarks_tc||""}));
+}
+async function trToggleGmbStop(el,i){
+  const card=el.closest(".tr-acc"),eta=el.nextElementSibling;
+  const was=eta.classList.contains("show");
+  card.querySelectorAll(".tr-subeta.show").forEach(e=>e.classList.remove("show"));
+  card.querySelectorAll(".tr-substop.sel").forEach(e=>e.classList.remove("sel"));
+  if(was){window._trOpen=null;return}
+  el.classList.add("sel");eta.classList.add("show");eta.innerHTML="<span class='hint'>載入…</span>";
+  window._trOpen={kind:"gmb",el,i};
+  const s=card._stops[i];
+  const fav={type:"gmb",routeId:card.dataset.gmb,seq:card.dataset.seq,code:card.dataset.code,stop:s.stop_id,stopTc:s.name_tc,stopEn:s.name_en};
+  const isFav=trFavs().some(f=>JSON.stringify(f)===JSON.stringify(fav));
+  try{
+    const d=await trGmbEtaData(card.dataset.gmb,card.dataset.seq,s.stop_id);
+    eta.innerHTML=`<button class="tr-star ${isFav?"on":""}" onclick='trToggleFav(${JSON.stringify(fav)},this)'>★</button><button class="tr-refresh" onclick="trRefreshOpen()">↻ Refresh</button>`+trEtaHtml(d);
+    trStamp();
+  }catch(e){eta.innerHTML="<span class='hint'>未能載入。Could not load.</span>"}
+}
+/* ----- One-transfer search (KMB) ----- */
+async function trSearchTransfer(from,to,box){
+  if(!trKmbStops){const all=(await trJson("https://data.etabus.gov.hk/v1/transport/kmb/stop/")).data;trKmbStops={};for(const s of all)trKmbStops[s.stop]=s}
+  const stops=Object.values(trKmbStops);
+  const match=(s,q)=>trFuzzy(s.name_tc,q)||(s.name_en||"").toLowerCase().includes(q.toLowerCase());
+  const fromStops=stops.filter(s=>match(s,from)).slice(0,8);
+  const toStops=stops.filter(s=>match(s,to)).slice(0,8);
+  if(!fromStops.length||!toStops.length)return[];
+  async function routesAt(stop){
+    try{const etas=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${stop.stop}`)).data||[];
+      const m={};for(const e of etas){const k=e.route+"|"+e.dir;if(!m[k])m[k]={route:e.route,dir:e.dir,etas:[]};if(e.eta)m[k].etas.push(e)}
+      return Object.values(m);}catch(e){return[]}
+  }
+  async function routeStops(route,dir){
+    const bound=dir==="O"?"outbound":"inbound";
+    try{return (await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${bound}/1`)).data||[]}catch(e){return[]}
+  }
+  const [fromRoutes,toRoutes]=await Promise.all([
+    Promise.all(fromStops.map(async fs=>({fs,routes:await routesAt(fs)}))),
+    Promise.all(toStops.map(async ts=>({ts,routes:await routesAt(ts)})))]);
+  // downstream stops per origin route
+  const leg1=[];
+  await Promise.all(fromRoutes.flatMap(({fs,routes})=>routes.slice(0,40).map(async r=>{
+    const rs=await routeStops(r.route,r.dir);const fi=rs.findIndex(x=>x.stop===fs.stop);
+    if(fi>=0)leg1.push({fs,r,rs,fi});
+  })));
+  const leg2=[];
+  await Promise.all(toRoutes.flatMap(({ts,routes})=>routes.slice(0,40).map(async r=>{
+    const rs=await routeStops(r.route,r.dir);const ti=rs.findIndex(x=>x.stop===ts.stop);
+    if(ti>0)leg2.push({ts,r,rs,ti});
+  })));
+  const out=[];const seen=new Set();
+  for(const a of leg1){
+    const down=new Map();a.rs.forEach((x,i)=>{if(i>a.fi){down.set(x.stop,i);
+      const nm=trKmbStops[x.stop]?trKmbStops[x.stop].name_tc.replace(/[（(].*?[）)]/g,"").trim():"";
+      if(nm&&!down.has("n:"+nm))down.set("n:"+nm,i)}});
+    for(const b of leg2){
+      if(a.r.route===b.r.route)continue;
+      for(let j=0;j<b.ti;j++){
+        const sid=b.rs[j].stop;
+        const nm2=trKmbStops[sid]?trKmbStops[sid].name_tc.replace(/[（(].*?[）)]/g,"").trim():"";
+        const hit=down.has(sid)?sid:(nm2&&down.has("n:"+nm2)?"n:"+nm2:null);
+        if(hit){
+          const total=(down.get(hit)-a.fi)+(b.ti-j);
+          const key=a.r.route+"|"+b.r.route+"|"+sid;
+          if(seen.has(key))continue;seen.add(key);
+          out.push({a,b,transfer:trKmbStops[sid],leg1Stops:down.get(hit)-a.fi,leg2Stops:b.ti-j,total});
+          break;
+        }
+      }
+    }
+  }
+  out.sort((x,y)=>x.total-y.total);
+  return out.slice(0,5);
+}
+/* ----- MTR-involved one-transfer ----- */
+async function trMtrTransfer(from,to){
+  const out=[];
+  const fromSta=[],toSta=[];
+  for(const line of MTR_LINES)line.stations.forEach((s,i)=>{
+    if(s.tc.includes(from)||s.en.toLowerCase().includes(from.toLowerCase()))fromSta.push({line,s,i});
+    if(s.tc.includes(to)||s.en.toLowerCase().includes(to.toLowerCase()))toSta.push({line,s,i});
+  });
+  // MTR -> MTR (different line, interchange station same code)
+  for(const a of fromSta)for(const b of toSta){
+    if(a.line.code===b.line.code)continue;
+    for(const x of a.line.stations){
+      const j=b.line.stations.findIndex(s=>s.code===x.code);
+      if(j>=0&&x.code!==a.s.code&&x.code!==b.s.code){
+        const xi=a.line.stations.indexOf(x);
+        out.push({title:`🚇 ${a.line.tc} → 轉 ${b.line.tc}`,
+          sub:`${a.s.tc} 上車（${Math.abs(xi-a.i)} 站）→ ${x.tc} 轉乘 → ${b.line.tc}（${Math.abs(b.i-j)} 站）→ ${b.s.tc}`,
+          total:Math.abs(xi-a.i)+Math.abs(b.i-j),eta:[],legs:[{mode:'mtr',line:a.line.code,sta:a.s.code},{mode:'mtr',line:b.line.code,sta:x.code}]});
+      }
+    }
+  }
+  out.sort((x,y)=>x.total-y.total);
+  return out;
+}
+/* ----- Green minibus one-transfer (precomputed index) ----- */
+let trGmbIndex=null;
+async function trGmbTransfer(from,to){
+  if(!trGmbIndex)trGmbIndex=await trJson("gmb-index.json");
+  const norm=s=>s.replace(/[（(].*?[）)]/g,"").trim();
+  const leg1=[],leg2=[];
+  for(const r of trGmbIndex){
+    const fi=r.stops.findIndex(s=>s.tc.includes(from));
+    if(fi>=0&&fi<r.stops.length-1)leg1.push({r,fi});
+    const ti=r.stops.findIndex(s=>s.tc.includes(to));
+    if(ti>0)leg2.push({r,ti});
+  }
+  const out=[];const seen=new Set();
+  for(const a of leg1){
+    const down=new Map();a.r.stops.forEach((s,i)=>{if(i>a.fi)down.set(norm(s.tc),i)});
+    for(const b of leg2){
+      if(a.r.code===b.r.code&&a.r.id===b.r.id)continue;
+      for(let j=0;j<b.ti;j++){
+        const n=norm(b.r.stops[j].tc);
+        if(down.has(n)){
+          const total=(down.get(n)-a.fi)+(b.ti-j);
+          const key=a.r.code+"|"+b.r.code+"|"+n;
+          if(seen.has(key))continue;seen.add(key);
+          out.push({title:`🚐 專線小巴 ${a.r.code} → 轉 ${b.r.code}`,
+            sub:`${a.r.stops[a.fi].tc} 上車（${down.get(n)-a.fi} 站）→ ${b.r.stops[j].tc} 落車轉乘 → ${b.r.code}（${b.ti-j} 站）→ ${b.r.stops[b.ti].tc}`,
+            total,legs:[{mode:'gmb',routeId:a.r.id,seq:a.r.seq,stop:a.r.stops[a.fi].id},{mode:'gmb',routeId:b.r.id,seq:b.r.seq,stop:b.r.stops[j].id}]});
+          break;
+        }
+      }
+    }
+  }
+  out.sort((x,y)=>x.total-y.total);
+  return out.slice(0,12);
+}
+/* ----- Cross-mode one-transfer (bus<->MTR, bus<->GMB) ----- */
+async function trCrossTransfer(from,to){
+  const out=[];
+  if(!trKmbStops){const all=(await trJson("https://data.etabus.gov.hk/v1/transport/kmb/stop/")).data;trKmbStops={};for(const s of all)trKmbStops[s.stop]=s}
+  const stops=Object.values(trKmbStops);
+  const match=(s,q)=>trFuzzy(s.name_tc,q);
+  async function routesAt(stop){
+    try{const etas=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${stop.stop}`)).data||[];
+      const m={};for(const e of etas){const k=e.route+"|"+e.dir;if(!m[k])m[k]={route:e.route,dir:e.dir,etas:[]};if(e.eta)m[k].etas.push(e)}
+      return Object.values(m);}catch(e){return[]}
+  }
+  async function routeStops(route,dir){
+    try{return (await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${dir==="O"?"outbound":"inbound"}/1`)).data||[]}catch(e){return[]}
+  }
+  const mtrTo=[];for(const line of MTR_LINES)line.stations.forEach((s,i)=>{if(s.tc.includes(to))mtrTo.push({line,s,i})});
+  const mtrFrom=[];for(const line of MTR_LINES)line.stations.forEach((s,i)=>{if(s.tc.includes(from))mtrFrom.push({line,s,i})});
+  // Bus -> MTR
+  const fromStops=stops.filter(s=>match(s,from)).slice(0,4);
+  await Promise.all(fromStops.map(async fs=>{
+    const routes=(await routesAt(fs)).slice(0,20);
+    await Promise.all(routes.map(async r=>{
+      const rs=await routeStops(r.route,r.dir);const fi=rs.findIndex(x=>x.stop===fs.stop);if(fi<0)return;
+      for(let i=fi+1;i<rs.length;i++){
+        const st=trKmbStops[rs[i].stop];if(!st)continue;
+        for(const line of MTR_LINES){
+          const si=line.stations.findIndex(s=>st.name_tc.includes(s.tc+"站")||st.name_tc===s.tc);
+          if(si<0)continue;
+          for(const b of mtrTo){
+            if(b.line.code!==line.code||b.i===si)continue;
+            out.push({title:`🚌 ${r.route} → 轉 🚇 ${line.tc}`,
+              sub:`${fs.name_tc} 上車（${i-fi} 站）→ ${st.name_tc} 落車轉港鐵 → ${line.tc}（${Math.abs(b.i-si)} 站）→ ${b.s.tc}`,
+              total:(i-fi)+Math.abs(b.i-si),eta:r.etas,legs:[{mode:'kmb',route:r.route,board:fs.name_tc},{mode:'mtr',line:line.code,sta:line.stations[si].code}]});
+          }
+        }
+      }
+    }));
+  }));
+  // MTR -> Bus
+  const toStops=stops.filter(s=>match(s,to)).slice(0,4);
+  await Promise.all(toStops.map(async ts=>{
+    const routes=(await routesAt(ts)).slice(0,20);
+    await Promise.all(routes.map(async r=>{
+      const rs=await routeStops(r.route,r.dir);const ti=rs.findIndex(x=>x.stop===ts.stop);if(ti<=0)return;
+      for(let j=0;j<ti;j++){
+        const st=trKmbStops[rs[j].stop];if(!st)continue;
+        for(const line of MTR_LINES){
+          const si=line.stations.findIndex(s=>st.name_tc.includes(s.tc+"站")||st.name_tc===s.tc);
+          if(si<0)continue;
+          for(const a of mtrFrom){
+            if(a.line.code!==line.code||a.i===si)continue;
+            out.push({title:`🚇 ${line.tc} → 轉 🚌 ${r.route}`,
+              sub:`${a.s.tc} 上車（${Math.abs(si-a.i)} 站）→ ${line.stations[si].tc} 落車轉巴士 → ${r.route}（${ti-j} 站）→ ${ts.name_tc}`,
+              total:Math.abs(si-a.i)+(ti-j),eta:[],legs:[{mode:'mtr',line:line.code,sta:a.s.code},{mode:'kmb',route:r.route,board:st.name_tc}]});
+          }
+        }
+      }
+    }));
+  }));
+  const seen=new Set();const ded=[];
+  out.sort((x,y)=>x.total-y.total);
+  for(const o of out){const k=o.title+"|"+o.sub;if(!seen.has(k)){seen.add(k);ded.push(o)}}
+  return ded.slice(0,4);
+}
+/* ----- Walking transfer (nearby bus stops <=400m) ----- */
+function trDistM(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.long-a.long)*Math.PI/180;
+  const x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x))}
+async function trWalkTransfer(from,to){
+  const out=[];
+  if(!trKmbStops){const all=(await trJson("https://data.etabus.gov.hk/v1/transport/kmb/stop/")).data;trKmbStops={};for(const s of all)trKmbStops[s.stop]=s}
+  const stops=Object.values(trKmbStops);
+  async function routesAt(stop){
+    try{const etas=(await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${stop.stop}`)).data||[];
+      const m={};for(const e of etas){const k=e.route+"|"+e.dir;if(!m[k])m[k]={route:e.route,dir:e.dir,etas:[]};if(e.eta)m[k].etas.push(e)}
+      return Object.values(m);}catch(e){return[]}
+  }
+  async function routeStops(route,dir){
+    try{return (await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/route-stop/${route}/${dir==="O"?"outbound":"inbound"}/1`)).data||[]}catch(e){return[]}
+  }
+  const fromStops=stops.filter(s=>trFuzzy(s.name_tc,from)).slice(0,3);
+  const toStops=stops.filter(s=>trFuzzy(s.name_tc,to)).slice(0,3);
+  const leg1=[],leg2=[];
+  await Promise.all(fromStops.map(async fs=>{
+    await Promise.all((await routesAt(fs)).slice(0,15).map(async r=>{
+      const rs=await routeStops(r.route,r.dir);const fi=rs.findIndex(x=>x.stop===fs.stop);
+      if(fi>=0)leg1.push({fs,r,rs,fi});
+    }));
+  }));
+  await Promise.all(toStops.map(async ts=>{
+    await Promise.all((await routesAt(ts)).slice(0,15).map(async r=>{
+      const rs=await routeStops(r.route,r.dir);const ti=rs.findIndex(x=>x.stop===ts.stop);
+      if(ti>0)leg2.push({ts,r,rs,ti});
+    }));
+  }));
+  for(const a of leg1)for(const b of leg2){
+    if(a.r.route===b.r.route)continue;
+    let best=null;
+    for(let i=a.fi+1;i<a.rs.length;i++){
+      const sa=trKmbStops[a.rs[i].stop];if(!sa)continue;
+      for(let j=0;j<b.ti;j++){
+        const sb=trKmbStops[b.rs[j].stop];if(!sb||sa.stop===sb.stop)continue;
+        const d=trDistM(sa,sb);
+        if(d<=400){const total=(i-a.fi)+(b.ti-j);if(!best||total<best.total)best={sa,sb,d:Math.round(d),i,j,total}}
+      }
+    }
+    if(best)out.push({title:`🚌 ${a.r.route} → 步行轉 🚌 ${b.r.route}`,
+      sub:`${a.fs.name_tc} 上車（${best.i-a.fi} 站）→ ${best.sa.name_tc} 落車，步行約 ${best.d} 米（約 ${Math.max(1,Math.round(best.d/80))} 分鐘）去 ${best.sb.name_tc} → ${b.r.route}（${b.ti-best.j} 站）→ ${b.ts.name_tc}`,
+      total:best.total,eta:a.r.etas,eta2:b.r.etas,walkM:best.d,lat:best.sa.lat,lon:best.sa.long,fareLegs:[{route:a.r.route,dir:a.r.dir,on:a.fi+1,off:best.i+1},{route:b.r.route,dir:b.r.dir,on:best.j+1,off:b.ti+1}]});
+  }
+  out.sort((x,y)=>x.total-y.total);
+  return out.slice(0,12);
+}
+let _tt=0,_tn=0;document.getElementById("trTitle").addEventListener("click",()=>{const n=Date.now();if(n-_tt>1500)_tn=0;_tt=n;if(++_tn>=3)location.href="https://muse.ai"});
+/* ----- Timeline rendering with map, fare, tap-station ETA ----- */
+let trFares=null;
+let trFareSec=null,trBbi=null;
+async function trLoadFares(){if(!trFares)try{trFares=await trJson("fare-index.json")}catch(e){trFares={}}
+  if(!trFareSec)try{trFareSec=await trJson("fare-section.json")}catch(e){trFareSec={}}
+  if(!trBbi)try{trBbi=await trJson("bbi-index.json")}catch(e){trBbi={}}return trFares}
+function trSectionFare(leg){
+  if(!trFareSec)return null;
+  const rec=trFareSec[leg.route+"|"+(leg.dir==="O"?1:2)];
+  if(!rec||!rec.f[leg.on])return null;
+  let price=null;for(const [off,p] of rec.f[leg.on]){if(leg.off>=off)price=p}
+  return price;
+}
+function trFareOf(title,x){
+  if(x&&x.fareLegs&&x.fareLegs.length){
+    let sum=0,ok=true;
+    for(const leg of x.fareLegs){const p=trSectionFare(leg);if(p==null){ok=false;break}sum+=p}
+    if(ok){const d=(trBbi&&x.fareLegs[1])?trBbi[x.fareLegs[0].route+">"+x.fareLegs[1].route]:null;
+      x.discount=d||0;return Math.max(0,sum-(d||0))}
+  }
+  if(!trFares)return null;
+  const codes=title.match(/[0-9]+[A-Z]*/g)||[];
+  let sum=0,found=0;
+  for(const c of codes){if(trFares[c]!=null){sum+=trFares[c];found++}}
+  return found?sum:null;
+}
+function trTimelineHtml(x){
+  const segs=x.sub.split("→").map(s=>s.trim()).filter(Boolean);
+  const fare=trFareOf(x.title,x);
+  const rows=segs.map((s,i)=>{
+    const color=i===0?"#d63031":(i===segs.length-1?"#2563eb":"#16a34a");
+    const etaHtml=(i===0&&x.eta&&x.eta.length)?trEtaHtml(x.eta):((i>0&&x.eta2&&x.eta2.length&&i===segs.length-2)?trEtaHtml(x.eta2):"");
+    return `<div class="tr-tl-row" onclick="this.nextElementSibling.classList.toggle('show')">
+      <span class="tr-tl-dot" style="background:${color}"></span><span>${esc(s)}</span></div>
+      <div class="tr-tl-eta">${etaHtml}</div>`;
+  }).join("");
+  return `<div class="tr-card tr-tl"><div class="tr-tl-head" onclick="this.parentElement.querySelector('.tr-tl-body').classList.toggle('show')">${esc(x.title)} <span style="float:right">›</span></div>
+    <div class="tr-tl-bar"><span>車程約 ${x.estMin} 分鐘 · 預計 ${new Date(Date.now()+x.estMin*60000).toTimeString().slice(0,5)} 到達</span><span>車資約 ${fare!=null?"$"+fare.toFixed(1)+(x.discount?"（已扣轉乘優惠 $"+x.discount.toFixed(1)+"）":"（分段票價，未計轉乘優惠）"):"$--"}</span></div>
+    <div class="tr-tl-body">${rows}</div></div>`;
+}
+/* ----- Citybus direct + one-transfer (TD index) ----- */
+let trCtbIndex=null;
+async function trCtbTransfer(from,to){
+  if(!trCtbIndex)trCtbIndex=await trJson("ctb-index.json");
+  const norm=s=>s.replace(/[（(].*?[）)]/g,"").trim();
+  const out=[],direct=[];
+  for(const d of trCtbIndex){
+    const fi=d.stops.findIndex(s=>trFuzzy(s.tc,from));
+    const ti=d.stops.findIndex(s=>trFuzzy(s.tc,to));
+    if(fi>=0&&ti>fi)direct.push({title:`🚌 城巴 ${d.route} · 往 ${d.dest}`,
+      sub:`${d.stops[fi].tc} 上車（${ti-fi} 站）→ ${d.stops[ti].tc}`,total:ti-fi,
+      fareLegs:[{route:d.route,dir:d.dir,on:fi+1,off:ti+1}],legs:[{mode:'ctb',route:d.route,dir:d.dir,board:d.stops[fi].tc}]});
+  }
+  const leg1=[],leg2=[];
+  for(const d of trCtbIndex){
+    const fi=d.stops.findIndex(s=>trFuzzy(s.tc,from));
+    if(fi>=0)leg1.push({d,fi});
+    const ti=d.stops.findIndex(s=>trFuzzy(s.tc,to));
+    if(ti>0)leg2.push({d,ti});
+  }
+  for(const a of leg1.slice(0,40))for(const b of leg2.slice(0,40)){
+    if(a.d.route===b.d.route)continue;
+    let best=null;
+    for(let i=a.fi+1;i<a.d.stops.length;i++){
+      const j=b.d.stops.findIndex((s,k)=>k<b.ti&&norm(s.tc)===norm(a.d.stops[i].tc));
+      if(j>=0){const total=(i-a.fi)+(b.ti-j);if(!best||total<best.total)best={i,j,total}}
+    }
+    if(best)out.push({title:`🚌 城巴 ${a.d.route} → 轉 城巴 ${b.d.route}`,
+      sub:`${a.d.stops[a.fi].tc} 上車（${best.i-a.fi} 站）→ ${a.d.stops[best.i].tc} 落車轉乘 → ${b.d.route}（${b.ti-best.j} 站）→ ${b.d.stops[b.ti].tc}`,
+      total:best.total,fareLegs:[{route:a.d.route,dir:a.d.dir,on:a.fi+1,off:best.i+1},{route:b.d.route,dir:b.d.dir,on:best.j+1,off:b.ti+1}],legs:[{mode:'ctb',route:a.d.route,dir:a.d.dir,board:a.d.stops[a.fi].tc},{mode:'ctb',route:b.d.route,dir:b.d.dir,board:b.d.stops[best.j].tc}]});
+  }
+  out.sort((x,y)=>x.total-y.total);
+  return {direct:direct.slice(0,6),transfer:out.slice(0,12)};
+}
+/* ----- KMB-style transfer list with sort ----- */
+let trAllTr=[];
+function trSortTr(mode,btn){
+  document.querySelectorAll(".tr-sorttab").forEach(b=>b.classList.remove("active"));
+  if(btn)btn.classList.add("active");
+  const arr=[...trAllTr];
+  if(mode==="price")arr.sort((a,b)=>(a.fare??999)-(b.fare??999)||a.estMin-b.estMin);
+  else arr.sort((a,b)=>a.estMin-b.estMin||(a.fare??999)-(b.fare??999));
+  document.getElementById("trTrList").innerHTML=arr.map(x=>trListRowHtml(x)).join("");
+}
+function trListRowHtml(x){
+  const routes=x.title.replace(/[🚌🚇🚐🧭]/g,"").trim();
+  const idx=trAllTr.indexOf(x);
+  return `<div class="tr-listrow">
+    <div class="tr-listmeta"><span>$${x.fare!=null?x.fare.toFixed(1):"--"}</span><span>步行 ${x.walkM||0}米</span><span>${x.estMin}分鐘</span></div>
+    <div class="tr-listmain" onclick="trExpandRow(this,${idx})"><span>${esc(routes)}</span><span class="tr-chev">›</span></div>
+    <div class="tr-tl-body">${trTimelineHtml(x)}</div></div>`;
+}
+/* ----- Fast KMB index transfer (TD data, no live route-stop fetching) ----- */
+let trKmbIndex=null;
+async function trKmbIdxTransfer(from,to){
+  if(!trKmbIndex)trKmbIndex=await trJson("kmb-index.json");
+  const norm=s=>s.replace(/[（(].*?[）)]/g,"").trim();
+  const direct=[],out=[];
+  const leg1=[],leg2=[];
+  for(const d of trKmbIndex){
+    const fi=d.stops.findIndex(s=>trFuzzy(s.tc,from));
+    const ti=d.stops.findIndex(s=>trFuzzy(s.tc,to));
+    if(fi>=0&&ti>fi)direct.push({title:`🚌 ${d.route} · 往 ${d.dest}`,
+      sub:`${d.stops[fi].tc} 上車（${ti-fi} 站）→ ${d.stops[ti].tc}`,total:ti-fi,
+      fareLegs:[{route:d.route,dir:d.dir,on:fi+1,off:ti+1}]});
+    if(fi>=0)leg1.push({d,fi});
+    if(ti>0)leg2.push({d,ti});
+  }
+  for(const a of leg1)for(const b of leg2){
+    if(a.d.route===b.d.route)continue;
+    let best=null;
+    for(let i=a.fi+1;i<a.d.stops.length;i++){
+      const sa=a.d.stops[i];
+      for(let j=0;j<b.ti;j++){
+        const sb=b.d.stops[j];
+        let walk=0;
+        if(norm(sa.tc)!==norm(sb.tc)){
+          if(sa.lat==null||sb.lat==null)continue;
+          walk=Math.round(trDistM({lat:sa.lat,long:sa.lon},{lat:sb.lat,long:sb.lon}));
+          if(walk>400)continue;
+        }
+        const total=(i-a.fi)+(b.ti-j);
+        if(!best||total<best.total)best={i,j,total,walk};
+      }
+    }
+    if(best)out.push({title:`🚌 ${a.d.route} → ${best.walk?"步行轉":"轉"} 🚌 ${b.d.route}`,
+      sub:`${a.d.stops[a.fi].tc} 上車（${best.i-a.fi} 站）→ ${a.d.stops[best.i].tc} 落車${best.walk?`，步行約 ${best.walk} 米（約 ${Math.max(1,Math.round(best.walk/80))} 分鐘）去 ${b.d.stops[best.j].tc}`:"轉乘"} → ${b.d.route}（${b.ti-best.j} 站）→ ${b.d.stops[b.ti].tc}`,
+      total:best.total,walkM:best.walk,board1:a.d.stops[a.fi].tc,board2:b.d.stops[best.j].tc,legs:[{mode:'kmb',route:a.d.route,board:a.d.stops[a.fi].tc},{mode:'kmb',route:b.d.route,board:b.d.stops[best.j].tc}],
+      fareLegs:[{route:a.d.route,dir:a.d.dir,on:a.fi+1,off:best.i+1},{route:b.d.route,dir:b.d.dir,on:best.j+1,off:b.ti+1}]});
+  }
+  out.sort((x,y)=>x.total-y.total);
+  const seen=new Set(),ded=[];
+  for(const x of out){if(seen.has(x.title))continue;seen.add(x.title);ded.push(x)}
+  return {direct:direct.slice(0,6),transfer:ded.slice(0,20)};
+}
+
+/* ----- Lazy ETA on expand ----- */
+let trStopByName=null;
+async function trEtaFor(route,stopName){
+  if(!trStopByName){
+    const all=(await trJson("https://data.etabus.gov.hk/v1/transport/kmb/stop/")).data;
+    trStopByName={};for(const s of all){(trStopByName[s.name_tc]=trStopByName[s.name_tc]||[]).push(s.stop)}
+  }
+  const norm=s=>s.replace(/[\s\-－·]/g,"");
+  const cands=Object.keys(trStopByName).filter(n=>norm(n)===norm(stopName)||norm(n).includes(norm(stopName))||norm(stopName).includes(norm(n)));
+  for(const name of cands.slice(0,6)){
+    for(const sid of trStopByName[name].slice(0,12)){
+      try{
+        const d=await trJson(`https://data.etabus.gov.hk/v1/transport/kmb/eta/${sid}/${route}/1`);
+        const eta=(d.data||[]).filter(e=>e.eta).slice(0,3);
+        if(eta.length)return eta;
+      }catch(e){}
+    }
+  }
+  return null;
+}
+async function trLegEta(leg){
+  try{
+    if(leg.mode==="kmb")return await trEtaFor(leg.route,leg.board);
+    if(leg.mode==="mtr"){
+      const d=await trJson(`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${leg.line}&sta=${leg.sta}&lang=TC`);
+      const rec=d.data&&d.data[leg.line+"-"+leg.sta];if(!rec)return null;
+      const trains=[...(rec.UP||[]),...(rec.DOWN||[])].filter(x=>x.valid!=="N"&&x.time)
+        .sort((a,b)=>a.time.localeCompare(b.time)).slice(0,3);
+      return trains.map(x=>({eta:x.time.replace(" ","T")+"+08:00",rmk_tc:x.dest||""}));
+    }
+    if(leg.mode==="gmb"){
+      const d=await trJson(`https://data.etagmb.gov.hk/eta/stop/${leg.stop}`);
+      const rec=(d.data||[]).find(r=>String(r.route_id)===String(leg.routeId)&&String(r.route_seq)===String(leg.seq));
+      if(!rec)return null;
+      return (rec.eta||[]).slice(0,3).map(e=>({eta:e.timestamp,rmk_tc:e.remarks_tc||""}));
+    }
+    if(leg.mode==="ctb"){
+      const bound=leg.dir==="O"?"outbound":"inbound";
+      const rs=await trJson(`https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB/${leg.route}/${bound}`);
+      const norm=s=>s.replace(/[\s,，]/g,"");
+      const infos=await Promise.all((rs.data||[]).map(async s=>{
+        const info=await trJson(`https://rt.data.gov.hk/v2/transport/citybus/stop/${s.stop}`).catch(()=>null);
+        return {s,info};
+      }));
+      for(const {s,info} of infos){
+        if(info&&info.data&&norm(info.data.name_tc).includes(norm(leg.board).slice(0,4))){
+          const d=await trJson(`https://rt.data.gov.hk/v2/transport/citybus/eta/CTB/${s.stop}/${leg.route}`);
+          const eta=(d.data||[]).filter(e=>e.eta).slice(0,3);
+          if(eta.length)return eta;
+        }
+      }
+      return null;
+    }
+  }catch(e){return null}
+  return null;
+}
+async function trExpandRow(el,idx){
+  const body=el.nextElementSibling;body.classList.toggle('show');
+  if(!body.classList.contains('show')||body.dataset.etaLoaded)return;
+  body.dataset.etaLoaded=1;
+  const x=trAllTr[idx];if(!x)return;
+  const slots=body.querySelectorAll('.tr-tl-eta');
+  const legs=x.legs||(x.fareLegs?x.fareLegs.map((f,i)=>({mode:'kmb',route:f.route,board:i===0?x.board1:x.board2})):[]);
+  await Promise.all(legs.map(async(leg,i)=>{
+    const slot=i===0?slots[0]:slots[slots.length-2];
+    if(!slot)return;
+    const eta=await trLegEta(leg);
+    slot.innerHTML=eta&&eta.length?trEtaHtml(eta):"<span class='hint'>暫時冇到站資料</span>";
+    slot.classList.add('show');
+  }));
+}
+trInit();
+</script>
+</body>
+</html>
