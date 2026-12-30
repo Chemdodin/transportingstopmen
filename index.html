@@ -727,7 +727,6 @@ async function trWalkTransfer(from,to){
   out.sort((x,y)=>x.total-y.total);
   return out.slice(0,12);
 }
-let _tt=0,_tn=0;document.getElementById("trTitle").addEventListener("click",()=>{const n=Date.now();if(n-_tt>1500)_tn=0;_tt=n;if(++_tn>=3)location.href="https://muse.ai"});
 /* ----- Timeline rendering with map, fare, tap-station ETA ----- */
 let trFares=null;
 let trFareSec=null,trBbi=null;
